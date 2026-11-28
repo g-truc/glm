@@ -4,11 +4,24 @@
 #include <glm/gtc/random.hpp>
 #include <glm/gtc/epsilon.hpp>
 #include <glm/gtc/type_precision.hpp>
+#include <cstdlib>
 #if GLM_LANG & GLM_LANG_CXX0X_FLAG
 #	include <array>
 #endif
 
 std::size_t const TestSamples = 10000;
+
+template<glm::length_t L>
+static int test_linearRand_upper_range()
+{
+	typedef glm::vec<L, double, glm::defaultp> vec_type;
+	vec_type Highest(0.0);
+	std::srand(1);
+	for(std::size_t i = 0; i < TestSamples; ++i)
+		Highest = glm::max(Highest, glm::linearRand(vec_type(0.0), vec_type(1.0)));
+
+	return glm::all(glm::greaterThanEqual(Highest, vec_type(255.0 / 256.0))) ? 0 : 1;
+}
 
 static int test_linearRand()
 {
@@ -374,6 +387,10 @@ int main()
 	Error += test_sphericalRand();
 	Error += test_diskRand();
 	Error += test_ballRand();
+	Error += test_linearRand_upper_range<1>();
+	Error += test_linearRand_upper_range<2>();
+	Error += test_linearRand_upper_range<3>();
+	Error += test_linearRand_upper_range<4>();
 /*
 #if(GLM_LANG & GLM_LANG_CXX0X_FLAG)
 	Error += test_grid();

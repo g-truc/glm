@@ -16,49 +16,24 @@ namespace detail
 		GLM_FUNC_QUALIFIER static vec<L, T, Q> call();
 	};
 
-	template <qualifier P>
-	struct compute_rand<1, uint8, P>
+	template <length_t L, qualifier Q>
+	struct compute_rand<L, uint8, Q>
 	{
-		GLM_FUNC_QUALIFIER static vec<1, uint8, P> call()
+		GLM_FUNC_QUALIFIER static vec<L, uint8, Q> call()
 		{
-			return vec<1, uint8, P>(
-				static_cast<uint8>(std::rand() % std::numeric_limits<uint8>::max()));
-		}
-	};
-
-	template <qualifier P>
-	struct compute_rand<2, uint8, P>
-	{
-		GLM_FUNC_QUALIFIER static vec<2, uint8, P> call()
-		{
-			return vec<2, uint8, P>(
-				std::rand() % std::numeric_limits<uint8>::max(),
-				std::rand() % std::numeric_limits<uint8>::max());
-		}
-	};
-
-	template <qualifier P>
-	struct compute_rand<3, uint8, P>
-	{
-		GLM_FUNC_QUALIFIER static vec<3, uint8, P> call()
-		{
-			return vec<3, uint8, P>(
-				std::rand() % std::numeric_limits<uint8>::max(),
-				std::rand() % std::numeric_limits<uint8>::max(),
-				std::rand() % std::numeric_limits<uint8>::max());
-		}
-	};
-
-	template <qualifier P>
-	struct compute_rand<4, uint8, P>
-	{
-		GLM_FUNC_QUALIFIER static vec<4, uint8, P> call()
-		{
-			return vec<4, uint8, P>(
-				std::rand() % std::numeric_limits<uint8>::max(),
-				std::rand() % std::numeric_limits<uint8>::max(),
-				std::rand() % std::numeric_limits<uint8>::max(),
-				std::rand() % std::numeric_limits<uint8>::max());
+			unsigned int const BucketSize = (static_cast<unsigned int>(RAND_MAX) + 1u) / (std::numeric_limits<uint8>::max() + 1u);
+			vec<L, uint8, Q> Result;
+			for(length_t i = 0; i < L; ++i)
+			{
+				unsigned int Value;
+				// Discard any partial bucket so every byte has equally many source values
+				do
+				{
+					Value = static_cast<unsigned int>(std::rand()) / BucketSize;
+				} while(Value > std::numeric_limits<uint8>::max());
+				Result[i] = static_cast<uint8>(Value);
+			}
+			return Result;
 		}
 	};
 
