@@ -63,3 +63,169 @@ namespace detail
 }//namespace glm
 
 #endif//GLM_ARCH & GLM_ARCH_SSE2_BIT
+
+#if GLM_ARCH & GLM_ARCH_NEON_BIT
+
+namespace glm{
+namespace detail
+{
+#	if GLM_CONFIG_ALIGNED_GENTYPES == GLM_ENABLE
+	template<typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<4, int, Q> neon_bitCount4(vec<4, T, Q> const& v)
+	{
+		uint8x16_t const bytes = vreinterpretq_u8_u32(v.data);
+		uint16x8_t const sum16 = vpaddlq_u8(vcntq_u8(bytes));
+		vec<4, int, Q> Result;
+		Result.data = vreinterpretq_s32_u32(vpaddlq_u16(sum16));
+		return Result;
+	}
+
+	template<typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<4, int, Q> neon_bitCount4_s32(vec<4, T, Q> const& v)
+	{
+		uint8x16_t const bytes = vreinterpretq_u8_s32(v.data);
+		uint16x8_t const sum16 = vpaddlq_u8(vcntq_u8(bytes));
+		vec<4, int, Q> Result;
+		Result.data = vreinterpretq_s32_u32(vpaddlq_u16(sum16));
+		return Result;
+	}
+
+#	if GLM_ARCH & GLM_ARCH_ARMV8_BIT
+	template<qualifier Q>
+	GLM_FUNC_QUALIFIER vec<4, uint, Q> neon_bitfieldReverse4_u32(vec<4, uint, Q> const& v)
+	{
+		uint8x16_t const bytes = vreinterpretq_u8_u32(v.data);
+		vec<4, uint, Q> Result;
+		Result.data = vreinterpretq_u32_u8(vrev32q_u8(vrbitq_u8(bytes)));
+		return Result;
+	}
+#	endif
+
+	template<>
+	struct compute_findMSB_vec<4, uint, aligned_highp, 32>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, aligned_highp> call(vec<4, uint, aligned_highp> const& v)
+		{
+			vec<4, int, aligned_highp> Result;
+			Result.data = vsubq_s32(vdupq_n_s32(31), vreinterpretq_s32_u32(vclzq_u32(v.data)));
+			return Result;
+		}
+	};
+
+	template<>
+	struct compute_findMSB_vec<4, uint, aligned_mediump, 32>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, aligned_mediump> call(vec<4, uint, aligned_mediump> const& v)
+		{
+			vec<4, int, aligned_mediump> Result;
+			Result.data = vsubq_s32(vdupq_n_s32(31), vreinterpretq_s32_u32(vclzq_u32(v.data)));
+			return Result;
+		}
+	};
+
+	template<>
+	struct compute_findMSB_vec<4, uint, aligned_lowp, 32>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, aligned_lowp> call(vec<4, uint, aligned_lowp> const& v)
+		{
+			vec<4, int, aligned_lowp> Result;
+			Result.data = vsubq_s32(vdupq_n_s32(31), vreinterpretq_s32_u32(vclzq_u32(v.data)));
+			return Result;
+		}
+	};
+
+	template<>
+	struct compute_findMSB_vec<4, int, aligned_highp, 32>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, aligned_highp> call(vec<4, int, aligned_highp> const& v)
+		{
+			vec<4, int, aligned_highp> Result;
+			Result.data = vsubq_s32(vdupq_n_s32(31), vreinterpretq_s32_u32(vclzq_u32(vreinterpretq_u32_s32(v.data))));
+			return Result;
+		}
+	};
+
+	template<>
+	struct compute_findMSB_vec<4, int, aligned_mediump, 32>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, aligned_mediump> call(vec<4, int, aligned_mediump> const& v)
+		{
+			vec<4, int, aligned_mediump> Result;
+			Result.data = vsubq_s32(vdupq_n_s32(31), vreinterpretq_s32_u32(vclzq_u32(vreinterpretq_u32_s32(v.data))));
+			return Result;
+		}
+	};
+
+	template<>
+	struct compute_findMSB_vec<4, int, aligned_lowp, 32>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, aligned_lowp> call(vec<4, int, aligned_lowp> const& v)
+		{
+			vec<4, int, aligned_lowp> Result;
+			Result.data = vsubq_s32(vdupq_n_s32(31), vreinterpretq_s32_u32(vclzq_u32(vreinterpretq_u32_s32(v.data))));
+			return Result;
+		}
+	};
+#	endif
+}//namespace detail
+
+#	if GLM_CONFIG_ALIGNED_GENTYPES == GLM_ENABLE
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, int, aligned_highp> bitCount<4, uint, aligned_highp>(vec<4, uint, aligned_highp> const& v)
+	{
+		return detail::neon_bitCount4(v);
+	}
+
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, int, aligned_mediump> bitCount<4, uint, aligned_mediump>(vec<4, uint, aligned_mediump> const& v)
+	{
+		return detail::neon_bitCount4(v);
+	}
+
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, int, aligned_lowp> bitCount<4, uint, aligned_lowp>(vec<4, uint, aligned_lowp> const& v)
+	{
+		return detail::neon_bitCount4(v);
+	}
+
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, int, aligned_highp> bitCount<4, int, aligned_highp>(vec<4, int, aligned_highp> const& v)
+	{
+		return detail::neon_bitCount4_s32(v);
+	}
+
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, int, aligned_mediump> bitCount<4, int, aligned_mediump>(vec<4, int, aligned_mediump> const& v)
+	{
+		return detail::neon_bitCount4_s32(v);
+	}
+
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, int, aligned_lowp> bitCount<4, int, aligned_lowp>(vec<4, int, aligned_lowp> const& v)
+	{
+		return detail::neon_bitCount4_s32(v);
+	}
+
+#	if GLM_ARCH & GLM_ARCH_ARMV8_BIT
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, uint, aligned_highp> bitfieldReverse<4, uint, aligned_highp>(vec<4, uint, aligned_highp> const& v)
+	{
+		return detail::neon_bitfieldReverse4_u32(v);
+	}
+
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, uint, aligned_mediump> bitfieldReverse<4, uint, aligned_mediump>(vec<4, uint, aligned_mediump> const& v)
+	{
+		return detail::neon_bitfieldReverse4_u32(v);
+	}
+
+	template<>
+	GLM_FUNC_QUALIFIER vec<4, uint, aligned_lowp> bitfieldReverse<4, uint, aligned_lowp>(vec<4, uint, aligned_lowp> const& v)
+	{
+		return detail::neon_bitfieldReverse4_u32(v);
+	}
+#	endif
+#	endif
+}//namespace glm
+
+#endif//GLM_ARCH & GLM_ARCH_NEON_BIT

@@ -359,8 +359,7 @@ namespace detail
 	template<typename T, qualifier Q>
 	GLM_FUNC_QUALIFIER GLM_CONSTEXPR qua<T, Q> operator*(qua<T, Q> const& q, T const& s)
 	{
-		return qua<T, Q>::wxyz(
-			q.w * s, q.x * s, q.y * s, q.z * s);
+		return detail::compute_quat_mul_scalar<T, Q, detail::is_aligned<Q>::value>::call(q, s);
 	}
 
 	template<typename T, qualifier Q>
@@ -372,8 +371,7 @@ namespace detail
 	template<typename T, qualifier Q>
 	GLM_FUNC_QUALIFIER GLM_CONSTEXPR qua<T, Q> operator/(qua<T, Q> const& q, T const& s)
 	{
-		return qua<T, Q>::wxyz(
-			q.w / s, q.x / s, q.y / s, q.z / s);
+		return detail::compute_quat_div_scalar<T, Q, detail::is_aligned<Q>::value>::call(q, s);
 	}
 
 	// -- Boolean operators --

@@ -859,87 +859,156 @@ struct _swizzle_base1<L, uint, Q, E0, E1, E2, E3, true> : public _swizzle_base1<
 		}
 	};
 
-	template<length_t L, qualifier Q>
-	struct compute_vec_equal<L, float, Q, false, 32, true>
+	template<qualifier Q>
+	struct compute_vec_and<4, int, Q, -1, 32, true>
 	{
-		static bool call(vec<L, float, Q> const& v1, vec<L, float, Q> const& v2)
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& a, vec<4, int, Q> const& b)
 		{
-			uint32x4_t cmp = vceqq_f32(v1.data, v2.data);
+			vec<4, int, Q> Result;
+			Result.data = vandq_s32(a.data, b.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_vec_and<4, uint, Q, -1, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, uint, Q> call(vec<4, uint, Q> const& a, vec<4, uint, Q> const& b)
+		{
+			vec<4, uint, Q> Result;
+			Result.data = vandq_u32(a.data, b.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_vec_or<4, int, Q, -1, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& a, vec<4, int, Q> const& b)
+		{
+			vec<4, int, Q> Result;
+			Result.data = vorrq_s32(a.data, b.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_vec_or<4, uint, Q, -1, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, uint, Q> call(vec<4, uint, Q> const& a, vec<4, uint, Q> const& b)
+		{
+			vec<4, uint, Q> Result;
+			Result.data = vorrq_u32(a.data, b.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_vec_xor<4, int, Q, -1, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& a, vec<4, int, Q> const& b)
+		{
+			vec<4, int, Q> Result;
+			Result.data = veorq_s32(a.data, b.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_vec_xor<4, uint, Q, -1, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, uint, Q> call(vec<4, uint, Q> const& a, vec<4, uint, Q> const& b)
+		{
+			vec<4, uint, Q> Result;
+			Result.data = veorq_u32(a.data, b.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_vec_bitwise_not<4, int, Q, -1, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& v)
+		{
+			vec<4, int, Q> Result;
+			Result.data = vmvnq_s32(v.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_vec_bitwise_not<4, uint, Q, -1, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, uint, Q> call(vec<4, uint, Q> const& v)
+		{
+			vec<4, uint, Q> Result;
+			Result.data = vmvnq_u32(v.data);
+			return Result;
+		}
+	};
+
+	GLM_FUNC_QUALIFIER bool neon_all_eq_u32x4(uint32x4_t cmp)
+	{
 #if GLM_ARCH & GLM_ARCH_ARMV8_BIT
-			cmp = vpminq_u32(cmp, cmp);
-			cmp = vpminq_u32(cmp, cmp);
-			uint32_t r = cmp[0];
+		return vget_lane_u64(vreinterpret_u64_u16(vmovn_u32(cmp)), 0) == ~static_cast<uint64_t>(0);
 #else
-			uint32x2_t cmpx2 = vpmin_u32(vget_low_u32(cmp), vget_high_u32(cmp));
-			cmpx2 = vpmin_u32(cmpx2, cmpx2);
-			uint32_t r = cmpx2[0];
+		uint32x2_t cmpx2 = vpmin_u32(vget_low_u32(cmp), vget_high_u32(cmp));
+		cmpx2 = vpmin_u32(cmpx2, cmpx2);
+		return vget_lane_u32(cmpx2, 0) == ~0u;
 #endif
-			return r == ~0u;
+	}
+
+	template<qualifier Q>
+	struct compute_vec_equal<4, float, Q, 0, 32, true>
+	{
+		GLM_FUNC_QUALIFIER static bool call(vec<4, float, Q> const& v1, vec<4, float, Q> const& v2)
+		{
+			return neon_all_eq_u32x4(vceqq_f32(v1.data, v2.data));
 		}
 	};
 
-	template<length_t L, qualifier Q>
-	struct compute_vec_equal<L, uint, Q, false, 32, true>
+	template<qualifier Q>
+	struct compute_vec_equal<4, uint, Q, -1, 32, true>
 	{
-		static bool call(vec<L, uint, Q> const& v1, vec<L, uint, Q> const& v2)
+		GLM_FUNC_QUALIFIER static bool call(vec<4, uint, Q> const& v1, vec<4, uint, Q> const& v2)
 		{
-			uint32x4_t cmp = vceqq_u32(v1.data, v2.data);
-#if GLM_ARCH & GLM_ARCH_ARMV8_BIT
-			cmp = vpminq_u32(cmp, cmp);
-			cmp = vpminq_u32(cmp, cmp);
-			uint32_t r = cmp[0];
-#else
-			uint32x2_t cmpx2 = vpmin_u32(vget_low_u32(cmp), vget_high_u32(cmp));
-			cmpx2 = vpmin_u32(cmpx2, cmpx2);
-			uint32_t r = cmpx2[0];
-#endif
-			return r == ~0u;
+			return neon_all_eq_u32x4(vceqq_u32(v1.data, v2.data));
 		}
 	};
 
-	template<length_t L, qualifier Q>
-	struct compute_vec_equal<L, int, Q, false, 32, true>
+	template<qualifier Q>
+	struct compute_vec_equal<4, int, Q, -1, 32, true>
 	{
-		static bool call(vec<L, int, Q> const& v1, vec<L, int, Q> const& v2)
+		GLM_FUNC_QUALIFIER static bool call(vec<4, int, Q> const& v1, vec<4, int, Q> const& v2)
 		{
-			uint32x4_t cmp = vceqq_s32(v1.data, v2.data);
-#if GLM_ARCH & GLM_ARCH_ARMV8_BIT
-			cmp = vpminq_u32(cmp, cmp);
-			cmp = vpminq_u32(cmp, cmp);
-			uint32_t r = cmp[0];
-#else
-			uint32x2_t cmpx2 = vpmin_u32(vget_low_u32(cmp), vget_high_u32(cmp));
-			cmpx2 = vpmin_u32(cmpx2, cmpx2);
-			uint32_t r = cmpx2[0];
-#endif
-			return r == ~0u;
+			return neon_all_eq_u32x4(vceqq_s32(v1.data, v2.data));
 		}
 	};
 
-	template<length_t L, qualifier Q>
-	struct compute_vec_nequal<L, float, Q, false, 32, true>
+	template<qualifier Q>
+	struct compute_vec_nequal<4, float, Q, 0, 32, true>
 	{
-		static bool call(vec<L, float, Q> const& v1, vec<L, float, Q> const& v2)
+		GLM_FUNC_QUALIFIER static bool call(vec<4, float, Q> const& v1, vec<4, float, Q> const& v2)
 		{
-			return !compute_vec_equal<L, float, Q, false, 32, true>::call(v1, v2);
+			return !neon_all_eq_u32x4(vceqq_f32(v1.data, v2.data));
 		}
 	};
 
-	template<length_t L, qualifier Q>
-	struct compute_vec_nequal<L, uint, Q, false, 32, true>
+	template<qualifier Q>
+	struct compute_vec_nequal<4, uint, Q, -1, 32, true>
 	{
-		static bool call(vec<L, uint, Q> const& v1, vec<L, uint, Q> const& v2)
+		GLM_FUNC_QUALIFIER static bool call(vec<4, uint, Q> const& v1, vec<4, uint, Q> const& v2)
 		{
-			return !compute_vec_equal<L, uint, Q, false, 32, true>::call(v1, v2);
+			return !neon_all_eq_u32x4(vceqq_u32(v1.data, v2.data));
 		}
 	};
 
-	template<length_t L, qualifier Q>
-	struct compute_vec_nequal<L, int, Q, false, 32, true>
+	template<qualifier Q>
+	struct compute_vec_nequal<4, int, Q, -1, 32, true>
 	{
-		static bool call(vec<L, int, Q> const& v1, vec<L, int, Q> const& v2)
+		GLM_FUNC_QUALIFIER static bool call(vec<4, int, Q> const& v1, vec<4, int, Q> const& v2)
 		{
-			return !compute_vec_equal<L, int, Q, false, 32, true>::call(v1, v2);
+			return !neon_all_eq_u32x4(vceqq_s32(v1.data, v2.data));
 		}
 	};
 

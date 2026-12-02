@@ -546,19 +546,277 @@ namespace detail
 #if GLM_ARCH & GLM_ARCH_NEON_BIT
 namespace glm {
 namespace detail {
-/* FIXME: Breaking Windows ARM Github C.I.
+	template<qualifier Q>
+	struct compute_abs_vector<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v)
+		{
+			vec<4, float, Q> result;
+			result.data = vabsq_f32(v.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_abs_vector<4, int, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& v)
+		{
+			vec<4, int, Q> result;
+			result.data = vabsq_s32(v.data);
+			return result;
+		}
+	};
+
+#if GLM_ARCH & GLM_ARCH_ARMV8_BIT
+	template<qualifier Q>
+	struct compute_floor<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v)
+		{
+			vec<4, float, Q> result;
+			result.data = vrndmq_f32(v.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_ceil<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v)
+		{
+			vec<4, float, Q> result;
+			result.data = vrndpq_f32(v.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_trunc<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v)
+		{
+			vec<4, float, Q> result;
+			result.data = vrndq_f32(v.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_round<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v)
+		{
+			vec<4, float, Q> result;
+			result.data = vrndaq_f32(v.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_fract<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v)
+		{
+			vec<4, float, Q> result;
+			result.data = vsubq_f32(v.data, vrndmq_f32(v.data));
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_mod<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& x, vec<4, float, Q> const& y)
+		{
+			vec<4, float, Q> result;
+			result.data = vsubq_f32(x.data, vmulq_f32(y.data, vrndmq_f32(vdivq_f32(x.data, y.data))));
+			return result;
+		}
+	};
+#endif
+
+	template<qualifier Q>
+	struct compute_sign<4, float, Q, true, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& x)
+		{
+			float32x4_t const zero = vdupq_n_f32(0.0f);
+			int32x4_t const lt = vreinterpretq_s32_u32(vcltq_f32(x.data, zero));
+			int32x4_t const gt = vreinterpretq_s32_u32(vcgtq_f32(x.data, zero));
+			vec<4, float, Q> result;
+			result.data = vcvtq_f32_s32(vsubq_s32(lt, gt));
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_min_vector<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v1, vec<4, float, Q> const& v2)
+		{
+			vec<4, float, Q> result;
+			result.data = vbslq_f32(vcltq_f32(v2.data, v1.data), v2.data, v1.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_min_vector<4, int, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& v1, vec<4, int, Q> const& v2)
+		{
+			vec<4, int, Q> result;
+			result.data = vminq_s32(v1.data, v2.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_min_vector<4, uint, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, uint, Q> call(vec<4, uint, Q> const& v1, vec<4, uint, Q> const& v2)
+		{
+			vec<4, uint, Q> result;
+			result.data = vminq_u32(v1.data, v2.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_max_vector<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& v1, vec<4, float, Q> const& v2)
+		{
+			vec<4, float, Q> result;
+			result.data = vbslq_f32(vcltq_f32(v1.data, v2.data), v2.data, v1.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_max_vector<4, int, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& v1, vec<4, int, Q> const& v2)
+		{
+			vec<4, int, Q> result;
+			result.data = vmaxq_s32(v1.data, v2.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_max_vector<4, uint, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, uint, Q> call(vec<4, uint, Q> const& v1, vec<4, uint, Q> const& v2)
+		{
+			vec<4, uint, Q> result;
+			result.data = vmaxq_u32(v1.data, v2.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_clamp_vector<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& x, vec<4, float, Q> const& minVal, vec<4, float, Q> const& maxVal)
+		{
+			float32x4_t const lo = vbslq_f32(vcltq_f32(x.data, minVal.data), minVal.data, x.data);
+			vec<4, float, Q> result;
+			result.data = vbslq_f32(vcltq_f32(maxVal.data, lo), maxVal.data, lo);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_clamp_vector<4, int, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, int, Q> call(vec<4, int, Q> const& x, vec<4, int, Q> const& minVal, vec<4, int, Q> const& maxVal)
+		{
+			vec<4, int, Q> result;
+			result.data = vminq_s32(vmaxq_s32(x.data, minVal.data), maxVal.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_clamp_vector<4, uint, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, uint, Q> call(vec<4, uint, Q> const& x, vec<4, uint, Q> const& minVal, vec<4, uint, Q> const& maxVal)
+		{
+			vec<4, uint, Q> result;
+			result.data = vminq_u32(vmaxq_u32(x.data, minVal.data), maxVal.data);
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_fma<4, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& a, vec<4, float, Q> const& b, vec<4, float, Q> const& c)
+		{
+			vec<4, float, Q> result;
+#ifdef GLM_FORCE_FMA
+			result.data = vfmaq_f32(c.data, a.data, b.data);
+#else
+			result.data = vaddq_f32(vmulq_f32(a.data, b.data), c.data);
+#endif
+			return result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_fma<3, float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<3, float, Q> call(vec<3, float, Q> const& a, vec<3, float, Q> const& b, vec<3, float, Q> const& c)
+		{
+			vec<3, float, Q> result;
+#ifdef GLM_FORCE_FMA
+			result.data = vfmaq_f32(c.data, a.data, b.data);
+#else
+			result.data = vaddq_f32(vmulq_f32(a.data, b.data), c.data);
+#endif
+			return result;
+		}
+	};
+
 	template<qualifier Q>
 	struct convert_vec3_to_vec4W0<float, Q, true>
 	{
 		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<3, float, Q> const& a)
 		{
 			vec<4, float, Q> v;
-			static const uint32x4_t mask = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0 };
-			v.data = vbslq_f32(mask, a.data, vdupq_n_f32(0));
+			v.data = vsetq_lane_f32(0.0f, a.data, 3);
 			return v;
 		}
 	};
-*/
+
+	template<qualifier Q>
+	struct convert_vec3_to_vec4W1<float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<3, float, Q> const& a)
+		{
+			vec<4, float, Q> v;
+			v.data = vsetq_lane_f32(1.0f, a.data, 3);
+			return v;
+		}
+	};
+
+	template<qualifier Q>
+	struct convert_vec3_to_vec4WZ<float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<3, float, Q> const& a)
+		{
+			vec<4, float, Q> v;
+#if GLM_ARCH & GLM_ARCH_ARMV8_BIT
+			v.data = vcopyq_laneq_f32(a.data, 3, a.data, 2);
+#else
+			v.data = vsetq_lane_f32(vgetq_lane_f32(a.data, 2), a.data, 3);
+#endif
+			return v;
+		}
+	};
+
 	template<qualifier Q>
 	struct convert_vec4_to_vec3<float, Q, true> {
 		GLM_FUNC_QUALIFIER static vec<3, float, Q> call(vec<4, float, Q> const& a)
@@ -569,48 +827,27 @@ namespace detail {
 		}
 	};
 
-/* compute_splat is never called?
-	template<length_t L, qualifier Q>
-	struct compute_splat<L, float, Q, true> {
+	template<qualifier Q>
+	struct convert_splat<4, float, Q, true> {
 		template<int c>
-		GLM_FUNC_QUALIFIER static vec<L, float, Q> call(vec<L, float, Q> const& a)
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(vec<4, float, Q> const& a)
 		{
-			(void)a;
-		}
-
-		template<>
-		GLM_FUNC_QUALIFIER static vec<L, float, Q> call<0>(vec<L, float, Q> const& a)
-		{
-			vec<L, float, Q> Result;
-			Result.data = vdupq_lane_f32(vget_low_f32(a.data), 0);
-			return Result;
-		}
-
-		template<>
-		GLM_FUNC_QUALIFIER static vec<L, float, Q> call<1>(vec<L, float, Q> const& a)
-		{
-			vec<L, float, Q> Result;
-			Result.data = vdupq_lane_f32(vget_low_f32(a.data), 1);
-			return Result;
-		}
-
-		template<>
-		GLM_FUNC_QUALIFIER static vec<L, float, Q> call<2>(vec<L, float, Q> const& a)
-		{
-			vec<L, float, Q> Result;
-			Result.data = vdupq_lane_f32(vget_high_f32(a.data), 0);
-			return Result;
-		}
-
-		template<>
-		GLM_FUNC_QUALIFIER static vec<L, float, Q> call<3>(vec<L, float, Q> const& a)
-		{
-			vec<L, float, Q> Result;
-			Result.data = vdupq_lane_f32(vget_high_f32(a.data), 1);
+			vec<4, float, Q> Result;
+			Result.data = neon::dupq_lane(a.data, c);
 			return Result;
 		}
 	};
-*/
+
+	template<qualifier Q>
+	struct convert_splat<3, float, Q, true> {
+		template<int c>
+		GLM_FUNC_QUALIFIER static vec<3, float, Q> call(vec<3, float, Q> const& a)
+		{
+			vec<3, float, Q> Result;
+			Result.data = neon::dupq_lane(a.data, c);
+			return Result;
+		}
+	};
 }//namespace detail
 }//namespace glm
 #endif //GLM_ARCH & GLM_ARCH_NEON_BIT
