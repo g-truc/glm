@@ -206,3 +206,92 @@ namespace detail
 }//namespace glm
 
 #endif//GLM_ARCH & GLM_ARCH_SSE2_BIT
+
+#if GLM_ARCH & GLM_ARCH_NEON_BIT
+
+namespace glm{
+namespace detail
+{
+	template<qualifier Q>
+	struct compute_quat_add<float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static qua<float, Q> call(qua<float, Q> const& q, qua<float, Q> const& p)
+		{
+			qua<float, Q> Result;
+			Result.data = vaddq_f32(q.data, p.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_quat_sub<float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static qua<float, Q> call(qua<float, Q> const& q, qua<float, Q> const& p)
+		{
+			qua<float, Q> Result;
+			Result.data = vsubq_f32(q.data, p.data);
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_quat_mul_scalar<float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static qua<float, Q> call(qua<float, Q> const& q, float s)
+		{
+			qua<float, Q> Result;
+			Result.data = vmulq_n_f32(q.data, s);
+			return Result;
+		}
+	};
+
+#if GLM_ARCH & GLM_ARCH_ARMV8_BIT
+	template<qualifier Q>
+	struct compute_quat_div_scalar<float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static qua<float, Q> call(qua<float, Q> const& q, float s)
+		{
+			qua<float, Q> Result;
+			Result.data = vdivq_f32(q.data, vdupq_n_f32(s));
+			return Result;
+		}
+	};
+
+	template<qualifier Q>
+	struct compute_quat_mul_vec4<float, Q, true>
+	{
+		GLM_FUNC_QUALIFIER static vec<4, float, Q> call(qua<float, Q> const& q, vec<4, float, Q> const& v)
+		{
+#ifdef GLM_FORCE_QUAT_DATA_WXYZ
+			// q = [w, x, y, z] -> q_xyz = [x, y, z, 0]
+			float32x4_t const q_xyz = vsetq_lane_f32(0.0f, vextq_f32(q.data, q.data, 1), 3);
+			float32x4_t const q_w = vdupq_laneq_f32(q.data, 0);
+#else
+			// q = [x, y, z, w] -> q_xyz = [x, y, z, 0]
+			float32x4_t const q_xyz = vsetq_lane_f32(0.0f, q.data, 3);
+			float32x4_t const q_w = vdupq_laneq_f32(q.data, 3);
+#endif
+			// yzx(a) = [a.y, a.z, a.x, 0] when lane 3 of a is 0 (or copy lane 0 into lane 2)
+			float32x4_t const q_yzx = vcopyq_laneq_f32(vextq_f32(q_xyz, q_xyz, 1), 2, q_xyz, 0);
+			float32x4_t const v_yzx = vcopyq_laneq_f32(vextq_f32(v.data, v.data, 1), 2, v.data, 0);
+			// uv_zxy = q_xyz * v_yzx - v * q_yzx (lane 3 = 0 because q_xyz[3] == 0 and q_yzx[3] == 0!)
+			// Wait: q_yzx[3] is q_xyz[0] (from vextq(..., 1))! Zero lane 3 of q_yzx so uv[3] == 0!
+			float32x4_t const q_yzx0 = vsetq_lane_f32(0.0f, q_yzx, 3);
+			float32x4_t const uv_zxy = vmlsq_f32(vmulq_f32(q_xyz, v_yzx), v.data, q_yzx0);
+			float32x4_t const uv = vcopyq_laneq_f32(vextq_f32(uv_zxy, uv_zxy, 1), 2, uv_zxy, 0);
+			float32x4_t const uv0 = vsetq_lane_f32(0.0f, uv, 3);
+			float32x4_t const uv_yzx = vsetq_lane_f32(0.0f, vcopyq_laneq_f32(vextq_f32(uv0, uv0, 1), 2, uv0, 0), 3);
+			float32x4_t const uuv_zxy = vmlsq_f32(vmulq_f32(q_xyz, uv_yzx), uv0, q_yzx0);
+			float32x4_t const uuv = vsetq_lane_f32(0.0f, vcopyq_laneq_f32(vextq_f32(uuv_zxy, uuv_zxy, 1), 2, uuv_zxy, 0), 3);
+
+			float32x4_t const delta = vmlaq_f32(uuv, uv0, q_w);
+			vec<4, float, Q> Result;
+			Result.data = vaddq_f32(v.data, vaddq_f32(delta, delta));
+			return Result;
+		}
+	};
+#endif
+}//namespace detail
+}//namespace glm
+
+#endif//GLM_ARCH & GLM_ARCH_NEON_BIT
