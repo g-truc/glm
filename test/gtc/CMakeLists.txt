@@ -1,5 +1,6 @@
 glmCreateTestGTC(gtc_bitfield)
 glmCreateTestGTC(gtc_color_space)
+glmCreateTestGTC(gtc_color_space_header)
 glmCreateTestGTC(gtc_constants)
 glmCreateTestGTC(gtc_epsilon)
 glmCreateTestGTC(gtc_integer)

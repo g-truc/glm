@@ -9,14 +9,16 @@
 ///
 /// Include <glm/gtc/color_space.hpp> to use the features of this extension.
 ///
-/// Allow to perform bit operations on integer values
+/// Convert between linear RGB and sRGB. Four-component colors preserve alpha.
 
 #pragma once
 
 // Dependencies
 #include "../detail/setup.hpp"
 #include "../detail/qualifier.hpp"
+#include "../common.hpp"
 #include "../exponential.hpp"
+#include "../vector_relational.hpp"
 #include "../vec3.hpp"
 #include "../vec4.hpp"
 #include <limits>
