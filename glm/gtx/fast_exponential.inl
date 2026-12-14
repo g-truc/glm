@@ -18,9 +18,19 @@ namespace glm
 	template<typename T>
 	GLM_FUNC_QUALIFIER T fastPow(T x, int y)
 	{
+		unsigned int exp = y < 0
+			? (0u - static_cast<unsigned int>(y))
+			: static_cast<unsigned int>(y);
+		T base = y < 0 ? static_cast<T>(1) / x : x;
 		T f = static_cast<T>(1);
-		for(int i = 0; i < y; ++i)
-			f *= x;
+		while(exp > 0u)
+		{
+			if(exp & 1u)
+				f *= base;
+			exp >>= 1u;
+			if(exp > 0u)
+				base *= base;
+		}
 		return f;
 	}
 
