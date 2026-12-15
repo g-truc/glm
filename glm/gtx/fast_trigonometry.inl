@@ -1,5 +1,7 @@
 /// @ref gtx_fast_trigonometry
 
+#include <cmath>
+
 namespace glm{
 namespace detail
 {
@@ -25,13 +27,34 @@ namespace detail
 	{
 		return detail::functor1<vec, L, T, T, Q>::call(cos_52s, x);
 	}
+
+	template<typename T>
+	GLM_FUNC_QUALIFIER T atan_unit(T x)
+	{
+		T const xx = x * x;
+		return x * (static_cast<T>(0.99997726)
+			+ xx * (static_cast<T>(-0.33262347)
+			+ xx * (static_cast<T>(0.19354346)
+			+ xx * (static_cast<T>(-0.11643287)
+			+ xx * (static_cast<T>(0.05265332)
+			+ xx * static_cast<T>(-0.01172120))))));
+	}
 }//namespace detail
 
 	// wrapAngle
 	template<typename T>
 	GLM_FUNC_QUALIFIER T wrapAngle(T angle)
 	{
-		return abs<T>(mod<T>(angle, two_pi<T>()));
+		T r = mod<T>(angle, two_pi<T>());
+		if(r < static_cast<T>(0) || r >= two_pi<T>())
+		{
+			r = std::fmod(angle, two_pi<T>());
+			if(r < static_cast<T>(0))
+				r += two_pi<T>();
+			if(r >= two_pi<T>())
+				r = static_cast<T>(0);
+		}
+		return r <= static_cast<T>(0) ? static_cast<T>(0) : r;
 	}
 
 	template<length_t L, typename T, qualifier Q>
@@ -118,8 +141,32 @@ namespace detail
 	template<typename T>
 	GLM_FUNC_QUALIFIER T fastAtan(T y, T x)
 	{
-		T sgn = sign(y) * sign(x);
-		return abs(fastAtan(y / x)) * sgn;
+		if(isnan(x) || isnan(y))
+			return x + y;
+
+		T const ax = abs(x);
+		T const ay = abs(y);
+		if(ax <= static_cast<T>(0) && ay <= static_cast<T>(0))
+			return static_cast<T>(0);
+
+		T a;
+		if(ax >= ay)
+		{
+			if(isinf(ax) && isinf(ay))
+				a = quarter_pi<T>();
+			else
+				a = detail::atan_unit(ay / ax);
+		}
+		else
+		{
+			a = half_pi<T>() - detail::atan_unit(ax / ay);
+		}
+
+		if(x < static_cast<T>(0))
+			a = pi<T>() - a;
+		if(y < static_cast<T>(0))
+			a = -a;
+		return a;
 	}
 
 	template<length_t L, typename T, qualifier Q>
@@ -131,7 +178,15 @@ namespace detail
 	template<typename T>
 	GLM_FUNC_QUALIFIER T fastAtan(T x)
 	{
-		return x - (x * x * x * T(0.333333333333)) + (x * x * x * x * x * T(0.2)) - (x * x * x * x * x * x * x * T(0.1428571429)) + (x * x * x * x * x * x * x * x * x * T(0.111111111111)) - (x * x * x * x * x * x * x * x * x * x * x * T(0.0909090909));
+		if(isnan(x))
+			return x;
+
+		T const ax = abs(x);
+		if(ax <= static_cast<T>(1))
+			return detail::atan_unit(x);
+
+		T const a = half_pi<T>() - detail::atan_unit(static_cast<T>(1) / ax);
+		return x < static_cast<T>(0) ? -a : a;
 	}
 
 	template<length_t L, typename T, qualifier Q>
