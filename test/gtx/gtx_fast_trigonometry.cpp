@@ -11,6 +11,7 @@
 #include <cmath>
 #include <ctime>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 namespace fastCos
@@ -571,6 +572,81 @@ namespace taylor2
 		return Error;
 	}
 
+	static int test_edge_cases()
+	{
+		int Error = 0;
+
+		// fastAtan(y, x): all four quadrants, |y| > |x|, axes, origin, inf, NaN
+		struct Atan2Case { float y; float x; float expected; };
+		Atan2Case const cases[] = {
+			{ 0.5f,  1.0f, std::atan2( 0.5f,  1.0f) },
+			{ 2.0f,  1.0f, std::atan2( 2.0f,  1.0f) },
+			{ 0.5f, -1.0f, std::atan2( 0.5f, -1.0f) },
+			{ 2.0f, -1.0f, std::atan2( 2.0f, -1.0f) },
+			{-0.5f, -1.0f, std::atan2(-0.5f, -1.0f) },
+			{-2.0f, -1.0f, std::atan2(-2.0f, -1.0f) },
+			{-0.5f,  1.0f, std::atan2(-0.5f,  1.0f) },
+			{-2.0f,  1.0f, std::atan2(-2.0f,  1.0f) },
+			{ 1.0f,  0.0f, glm::half_pi<float>() },
+			{-1.0f,  0.0f, -glm::half_pi<float>() },
+			{ 0.0f,  1.0f, 0.0f },
+			{ 0.0f, -1.0f, glm::pi<float>() },
+			{ 0.0f,  0.0f, 0.0f },
+			{ 1e20f, 1.0f, glm::half_pi<float>() },
+			{-1e20f, 1.0f, -glm::half_pi<float>() },
+			{ 1e-30f, 1e-30f, glm::quarter_pi<float>() },
+			{ std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), glm::quarter_pi<float>() },
+			{ std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity(), glm::quarter_pi<float>() },
+			{ std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(), 3.0f * glm::quarter_pi<float>() },
+			{-std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(), -3.0f * glm::quarter_pi<float>() },
+			{-std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity(), -glm::quarter_pi<float>() },
+		};
+		for(std::size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
+		{
+			float const got = glm::fastAtan(cases[i].y, cases[i].x);
+			Error += std::isfinite(got) && glm::abs(got - cases[i].expected) < 1e-4f ? 0 : 1;
+		}
+		Error += std::isnan(glm::fastAtan(std::numeric_limits<float>::quiet_NaN(), 1.0f)) ? 0 : 1;
+		Error += std::isnan(glm::fastAtan(1.0f, std::numeric_limits<float>::quiet_NaN())) ? 0 : 1;
+
+		// fastAtan(x): |x| > 1, large values, inf, NaN
+		float const atan1_inputs[] = {-1e20f, -10.0f, -2.0f, -1.0f, -0.5f, 0.0f, 0.5f, 1.0f, 2.0f, 10.0f, 1e20f};
+		for(std::size_t i = 0; i < sizeof(atan1_inputs) / sizeof(atan1_inputs[0]); ++i)
+		{
+			float const got = glm::fastAtan(atan1_inputs[i]);
+			float const ref = std::atan(atan1_inputs[i]);
+			Error += std::isfinite(got) && glm::abs(got - ref) < 1e-4f ? 0 : 1;
+		}
+		Error += glm::abs(glm::fastAtan(std::numeric_limits<float>::infinity()) - glm::half_pi<float>()) < 1e-6f ? 0 : 1;
+		Error += glm::abs(glm::fastAtan(-std::numeric_limits<float>::infinity()) + glm::half_pi<float>()) < 1e-6f ? 0 : 1;
+		Error += std::isnan(glm::fastAtan(std::numeric_limits<float>::quiet_NaN())) ? 0 : 1;
+
+		// wrapAngle / fastCos / fastSin on large finite angles and tiny negatives
+		float const large_angles[] = {
+			-1e-20f, -0.5f, 0.0f, 0.5f, 1e6f, -1e6f,
+			5.52674882e13f, -5.52674882e13f, 1e15f, -1e15f,
+			1e30f, -1e30f, std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()
+		};
+		for(std::size_t i = 0; i < sizeof(large_angles) / sizeof(large_angles[0]); ++i)
+		{
+			float const w = glm::wrapAngle(large_angles[i]);
+			Error += (w >= 0.0f && w < glm::two_pi<float>()) ? 0 : 1;
+			float const c = glm::fastCos(large_angles[i]);
+			float const s = glm::fastSin(large_angles[i]);
+			Error += (std::isfinite(c) && c >= -1.0f && c <= 1.0f) ? 0 : 1;
+			Error += (std::isfinite(s) && s >= -1.0f && s <= 1.0f) ? 0 : 1;
+		}
+		Error += std::isnan(glm::fastCos(std::numeric_limits<float>::infinity())) ? 0 : 1;
+		Error += std::isnan(glm::fastSin(std::numeric_limits<float>::infinity())) ? 0 : 1;
+		Error += std::isnan(glm::fastCos(std::numeric_limits<float>::quiet_NaN())) ? 0 : 1;
+
+		// Vector overloads
+		glm::vec2 const va = glm::fastAtan(glm::vec2(2.0f, 0.5f), glm::vec2(1.0f, -1.0f));
+		Error += glm::abs(va.x - std::atan2(2.0f, 1.0f)) < 1e-4f ? 0 : 1;
+		Error += glm::abs(va.y - std::atan2(0.5f, -1.0f)) < 1e-4f ? 0 : 1;
+
+		return Error;
+	}
 }//namespace taylor2
 
 int main()
@@ -578,6 +654,7 @@ int main()
 	int Error(0);
 
 	Error += ::taylor2::perf(1000);
+	Error += ::taylor2::test_edge_cases();
 	Error += ::taylorCos::test();
 	Error += ::taylorCos::perf(1000);
 
