@@ -56,6 +56,21 @@ static int test_pow()
 		Error += glm::all(glm::equal(Q, U, Epsilon)) ? 0 : 1;
 	}
 	
+	{
+		quaType const P = quaType::wxyz(-24, 7, 0, 0);
+		Error += glm::all(glm::equal(glm::pow(P, T(1)), P, Epsilon)) ? 0 : 1;
+		Error += glm::all(glm::equal(glm::pow(P, T(2)), P * P, Epsilon)) ? 0 : 1;
+
+		quaType const Root = glm::sqrt(P);
+		Error += glm::all(glm::equal(Root * Root, P, Epsilon)) ? 0 : 1;
+	}
+
+	{
+		quaType const P = quaType::wxyz(-1, glm::epsilon<T>(), 0, 0);
+		quaType const Root = glm::sqrt(P);
+		Error += glm::all(glm::equal(Root * Root, P, Epsilon)) ? 0 : 1;
+	}
+
 	return Error;
 }
 
