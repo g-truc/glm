@@ -114,6 +114,9 @@ namespace detail
 		GLM_FUNC_QUALIFIER static vec<L, int, Q> call(vec<L, T, Q> const& v)
 		{
 			vec<L, T, Q> x(v);
+			// GLSL: for negative values, find the most significant bit set to 0 (x ^ (x >> (W-1)) == ~x).
+			if(std::numeric_limits<T>::is_signed)
+				x = x ^ (x >> static_cast<T>(sizeof(T) * 8 - 1));
 			x = compute_findMSB_step_vec<L, T, Q, sizeof(T) * 8 >=  8>::call(x, static_cast<T>( 1));
 			x = compute_findMSB_step_vec<L, T, Q, sizeof(T) * 8 >=  8>::call(x, static_cast<T>( 2));
 			x = compute_findMSB_step_vec<L, T, Q, sizeof(T) * 8 >=  8>::call(x, static_cast<T>( 4));
@@ -244,7 +247,16 @@ namespace detail
 	{
 		static_assert(std::numeric_limits<T>::is_integer, "'bitfieldExtract' only accept integer inputs");
 
-		return (Value >> static_cast<T>(Offset)) & static_cast<T>(detail::mask(Bits));
+		// GLSL: bits == 0 gives 0 (this also covers offset == bit width).
+		if(Bits == 0)
+			return vec<L, T, Q>(static_cast<T>(0));
+		// Move the field's top bit to the MSB using unsigned arithmetic, then shift it back
+		// down: logical shift (zero extension) for unsigned T, arithmetic shift (sign
+		// extension from bit offset + bits - 1) for signed T. Both shift counts are < width.
+		typedef typename std::make_unsigned<T>::type U;
+		int const Width = static_cast<int>(sizeof(T) * 8);
+		vec<L, T, Q> const Top(vec<L, U, Q>(Value) << static_cast<U>(Width - Offset - Bits));
+		return Top >> static_cast<T>(Width - Bits);
 	}
 
 	// bitfieldInsert
@@ -261,8 +273,13 @@ namespace detail
 	{
 		static_assert(std::numeric_limits<T>::is_integer, "'bitfieldInsert' only accept integer values");
 
-		T const Mask = detail::mask(static_cast<T>(Bits)) << Offset;
-		return (Base & ~Mask) | ((Insert << static_cast<T>(Offset)) & Mask);
+		// GLSL: bits == 0 gives base (this also covers offset == bit width).
+		if(Bits == 0)
+			return Base;
+		// Compute in the unsigned type: no signed overflow and no left shift of negative values.
+		typedef typename std::make_unsigned<T>::type U;
+		U const Mask = detail::mask(static_cast<U>(Bits)) << static_cast<U>(Offset);
+		return vec<L, T, Q>((vec<L, U, Q>(Base) & ~Mask) | ((vec<L, U, Q>(Insert) << static_cast<U>(Offset)) & Mask));
 	}
 
 #if GLM_COMPILER & GLM_COMPILER_VC
