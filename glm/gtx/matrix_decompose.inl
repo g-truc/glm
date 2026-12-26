@@ -35,12 +35,13 @@ namespace detail
 		mat<4, 4, T, Q> LocalMatrix(ModelMatrix);
 
 		// Normalize the matrix.
-		if(epsilonEqual(LocalMatrix[3][3], static_cast<T>(0), epsilon<T>()))
+		T const HomogeneousScale = LocalMatrix[3][3];
+		if(epsilonEqual(HomogeneousScale, static_cast<T>(0), epsilon<T>()))
 			return false;
 
 		for(length_t i = 0; i < 4; ++i)
 		for(length_t j = 0; j < 4; ++j)
-			LocalMatrix[i][j] /= LocalMatrix[3][3];
+			LocalMatrix[i][j] /= HomogeneousScale;
 
 		// perspectiveMatrix is used to solve for perspective, but it also provides
 		// an easy way to test for singularity of the upper 3x3 component.
@@ -188,6 +189,12 @@ namespace detail
 			Orientation.w = root * (Row[j][k] - Row[k][j]);
 		} // End if <= 0
 
+		// Restore the homogeneous scale. Perspective.xyz already multiplies
+		// the scaled linear part and translation during recomposition.
+		Scale *= HomogeneousScale;
+		Translation *= HomogeneousScale;
+		Perspective.w *= HomogeneousScale;
+
 		return true;
 	}
 
@@ -199,7 +206,7 @@ namespace detail
 		vec<3, T, Q> const& scale, qua<T, Q> const& orientation, vec<3, T, Q> const& translation,
 		vec<3, T, Q> const& skew, vec<4, T, Q> const& perspective)
 	{
-		glm::mat4 m = glm::mat4(1.f);
+		mat<4, 4, T, Q> m(1);
 
 		m[0][3] = perspective.x;
 		m[1][3] = perspective.y;
@@ -210,19 +217,19 @@ namespace detail
 		m *= glm::mat4_cast(orientation);
 
 		if (abs(skew.x) > static_cast<T>(0)) {
-			glm::mat4 tmp(1.f);
+			mat<4, 4, T, Q> tmp(1);
 			tmp[2][1] = skew.x;
 			m *= tmp;
 		}
 
 		if (abs(skew.y) > static_cast<T>(0)) {
-			glm::mat4 tmp(1.f);
+			mat<4, 4, T, Q> tmp(1);
 			tmp[2][0] = skew.y;
 			m *= tmp;
 		}
 
 		if (abs(skew.z) > static_cast<T>(0)) {
-			glm::mat4 tmp(1.f);
+			mat<4, 4, T, Q> tmp(1);
 			tmp[1][0] = skew.z;
 			m *= tmp;
 		}
