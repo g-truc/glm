@@ -3,6 +3,21 @@
 #include <glm/gtc/constants.hpp>
 #include <glm/ext/vector_relational.hpp>
 
+static int test_slerp()
+{
+	int Error = 0;
+
+	glm::vec3 const X(1, 0, 0);
+	glm::vec3 const NearX = glm::normalize(glm::vec3(1, 1e-5f, 0));
+	Error += glm::all(glm::equal(glm::slerp(X, X, 0.5f), X, glm::epsilon<float>())) ? 0 : 1;
+	Error += glm::all(glm::equal(glm::slerp(X, NearX, 0.5f), glm::vec3(1, 5e-6f, 0), glm::epsilon<float>())) ? 0 : 1;
+
+	glm::vec3 const Y(0, 1, 0);
+	Error += glm::all(glm::equal(glm::slerp(X, Y, 0.5f), glm::normalize(X + Y), glm::epsilon<float>())) ? 0 : 1;
+
+	return Error;
+}
+
 static int test_rotate()
 {
 	int Error = 0;
@@ -76,6 +91,7 @@ int main()
 {
 	int Error = 0;
 
+	Error += test_slerp();
 	Error += test_rotate();
 	Error += test_rotateX();
 	Error += test_rotateY();
