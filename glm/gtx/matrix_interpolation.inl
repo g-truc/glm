@@ -17,20 +17,9 @@ namespace glm
             abs(m[2][0] - m[0][2]) < epsilon &&
             abs(m[2][1] - m[1][2]) < epsilon;
 
-		if(nearSymmetrical)
+		T const twiceCos = m[0][0] + m[1][1] + m[2][2] - T(1);
+		if(nearSymmetrical && twiceCos < T(0))
 		{
-            bool const nearIdentity =
-                abs(m[1][0] + m[0][1]) < epsilon &&
-                abs(m[2][0] + m[0][2]) < epsilon &&
-                abs(m[2][1] + m[1][2]) < epsilon &&
-                abs(m[0][0] + m[1][1] + m[2][2] - T(3.0)) < epsilon;
-			if (nearIdentity)
-			{
-				angle = static_cast<T>(0.0);
-				axis = vec<3, T, Q>(
-				    static_cast<T>(1.0), static_cast<T>(0.0), static_cast<T>(0.0));
-				return;
-			}
 			angle = pi<T>();
 			T xx = (m[0][0] + static_cast<T>(1.0)) * static_cast<T>(0.5);
 			T yy = (m[1][1] + static_cast<T>(1.0)) * static_cast<T>(0.5);
@@ -86,22 +75,18 @@ namespace glm
 			return;
 		}
 
-		T const angleCos = (m[0][0] + m[1][1] + m[2][2] - static_cast<T>(1)) * static_cast<T>(0.5);
-		if(angleCos >= static_cast<T>(1.0))
+		// The trace can round to 3 while the skew part still records the rotation.
+		vec<3, T, Q> const skew(m[1][2] - m[2][1], m[2][0] - m[0][2], m[0][1] - m[1][0]);
+		T const twiceSin = glm::length(skew);
+		if(twiceSin == T(0))
 		{
-			angle = static_cast<T>(0.0);
-		}
-		else if (angleCos <= static_cast<T>(-1.0))
-		{
-			angle = pi<T>();
-		}
-		else
-		{
-			angle = acos(angleCos);
+			angle = T(0);
+			axis = vec<3, T, Q>(1, 0, 0);
+			return;
 		}
 
-        axis = glm::normalize(glm::vec<3, T, Q>(
-            m[1][2] - m[2][1], m[2][0] - m[0][2], m[0][1] - m[1][0]));
+		angle = glm::atan(twiceSin, twiceCos);
+		axis = skew / twiceSin;
 	}
 
 	template<typename T, qualifier Q>
@@ -109,7 +94,8 @@ namespace glm
 	{
 		T c = cos(angle);
 		T s = sin(angle);
-		T t = static_cast<T>(1) - c;
+		// Avoid cancellation in 1 - cos(angle) for small rotations.
+		T t = c > T(0) ? s * s / (T(1) + c) : T(1) - c;
 		vec<3, T, Q> n = normalize(axis);
 
 		return mat<4, 4, T, Q>(

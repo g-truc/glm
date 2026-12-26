@@ -96,6 +96,23 @@ static int test_axisAngle2()
 	return Error;
 }
 
+template<typename T>
+static int test_small_rotation(T angle)
+{
+	typedef glm::mat<4, 4, T, glm::defaultp> Mat;
+	Mat const start(1);
+	Mat const end = glm::rotate(start, angle, glm::vec<3, T, glm::defaultp>(0, 0, 1));
+	Mat const mid = glm::interpolate(start, end, T(0.5));
+	Mat const last = glm::interpolate(start, end, T(1));
+	T const tol = T(8) * std::numeric_limits<T>::epsilon() * angle;
+	// For the axis (1, 1, 0) the xy entry is (1 - cos(angle)) / 2.
+	Mat const tilted = glm::axisAngleMatrix(glm::vec<3, T, glm::defaultp>(1, 1, 0), angle);
+	T const halfSin = std::sin(angle / T(2));
+	return std::abs(mid[0][1] - halfSin) <= tol &&
+		std::abs(last[0][1] - end[0][1]) <= tol &&
+		std::abs(tilted[0][1] - halfSin * halfSin) <= tol * angle ? 0 : 1;
+}
+
 static int test_rotate()
 {
 	glm::mat4 m2(1.0);
@@ -114,6 +131,9 @@ int main()
 
 	Error += test_axisAngle();
 	Error += test_axisAngle2();
+	Error += test_small_rotation(1e-4f);
+	Error += test_small_rotation(1e-6f);
+	Error += test_small_rotation(1e-8);
 	Error += test_rotate();
 
 	return Error;
