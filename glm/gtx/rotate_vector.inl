@@ -12,11 +12,15 @@ namespace glm
 	{
 		// get cosine of angle between vectors (-1 -> 1)
 		T CosAlpha = dot(x, y);
+		// Parallel unit vectors can give a dot product of one or slightly more.
+		if(CosAlpha >= T(1))
+			return mix(x, y, a);
+
 		// get angle (0 -> pi)
 		T Alpha = acos(CosAlpha);
 		// get sine of angle between vectors (0 -> 1)
 		T SinAlpha = sin(Alpha);
-		// this breaks down when SinAlpha = 0, i.e. Alpha = 0 or pi
+		// The interpolation path is undefined for antipodal vectors.
 		T t1 = sin((static_cast<T>(1) - a) * Alpha) / SinAlpha;
 		T t2 = sin(a * Alpha) / SinAlpha;
 

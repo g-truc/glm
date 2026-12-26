@@ -11,6 +11,8 @@ namespace glm
 	)
 	{
 		T LineLength = distance(a, b);
+		if(LineLength <= T(0)) return a;
+
 		vec<3, T, Q> Vector = point - a;
 		vec<3, T, Q> LineDirection = (b - a) / LineLength;
 
@@ -31,6 +33,8 @@ namespace glm
 	)
 	{
 		T LineLength = distance(a, b);
+		if(LineLength <= T(0)) return a;
+
 		vec<2, T, Q> Vector = point - a;
 		vec<2, T, Q> LineDirection = (b - a) / LineLength;
 
