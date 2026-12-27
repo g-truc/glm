@@ -26,6 +26,12 @@ static int test_log()
 	quaType const R = glm::exp(P);
 	Error += glm::all(glm::equal(Q, R, Epsilon)) ? 0 : 1;
 
+	quaType const Real(static_cast<T>(2), vecType(0));
+	Error += glm::all(glm::equal(glm::exp(glm::log(Real)), Real, Epsilon)) ? 0 : 1;
+
+	quaType const Scaled = Q * static_cast<T>(2);
+	Error += glm::all(glm::equal(glm::exp(glm::log(Scaled)), Scaled, Epsilon)) ? 0 : 1;
+
 	return Error;
 }
 

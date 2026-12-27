@@ -7,11 +7,13 @@ namespace glm
 	{
 		vec<3, T, Q> u(q.x, q.y, q.z);
 		T const Angle = glm::length(u);
+		T const ExpW = glm::exp(q.w);
+		// sin(Angle) / Angle tends to 1 at the origin.
 		if (Angle < epsilon<T>())
-			return qua<T, Q>();
+			return qua<T, Q>(ExpW, ExpW * u);
 
 		vec<3, T, Q> const v(u / Angle);
-		return qua<T, Q>(cos(Angle), sin(Angle) * v);
+		return qua<T, Q>(ExpW * cos(Angle), ExpW * sin(Angle) * v);
 	}
 
 	template<typename T, qualifier Q>
