@@ -1,5 +1,7 @@
 #pragma once
 
+#if GLM_ARCH & (GLM_ARCH_SSE2_BIT | GLM_ARCH_NEON_BIT)
+
 #define CTORSL(L, CTOR)\
 CTOR(L, aligned_lowp)\
 CTOR(L, aligned_mediump)\
@@ -1030,3 +1032,4 @@ struct _swizzle_base1<L, uint, Q, E0, E1, E2, E3, true> : public _swizzle_base1<
 }//namespace glm
 
 #endif
+#endif // GLM_ARCH & (GLM_ARCH_SSE2_BIT | GLM_ARCH_NEON_BIT)
