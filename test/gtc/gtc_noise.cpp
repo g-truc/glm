@@ -25,6 +25,23 @@ static int test_simplex_double()
 	return Error;
 }
 
+static int test_simplex_3d_gradient_indices()
+{
+	int Error = 0;
+
+	// Reference values computed by splitting each corner hash with integer quotient and remainder.
+	glm::dvec3 const First(1.4, 2.7, 0.51); // Issue #734, gradient row boundary
+	glm::dvec3 const Second(0.71805937418432031, -0.65074130785454032, -0.24683290987586010);
+	glm::dvec3 const SquareWrap(-2.5, -0.625, -2.25); // Corner hash 245 wraps to zero
+
+	Error += glm::abs(glm::simplex(First) - 0.43895699846302788) < 1e-10 ? 0 : 1;
+	Error += glm::abs(glm::simplex(Second) - 0.27218419875018607) < 1e-10 ? 0 : 1;
+	Error += glm::abs(glm::simplex(SquareWrap) + 0.27450188861169228) < 1e-10 ? 0 : 1;
+	Error += glm::abs(glm::simplex(glm::vec3(First)) - 0.438956998f) < 1e-5f ? 0 : 1;
+
+	return Error;
+}
+
 static int test_perlin_float()
 {
 	int Error = 0;
@@ -75,6 +92,7 @@ int main()
 
 	Error += test_simplex_float();
 	Error += test_simplex_double();
+	Error += test_simplex_3d_gradient_indices();
 
 	Error += test_perlin_float();
 	Error += test_perlin_double();

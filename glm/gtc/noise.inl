@@ -680,10 +680,11 @@ namespace detail
 		T n_ = static_cast<T>(0.142857142857); // 1.0/7.0
 		vec<3, T, Q> ns(n_ * vec<3, T, Q>(D.w, D.y, D.z) - vec<3, T, Q>(D.x, D.z, D.x));
 
-		vec<4, T, Q> j(p - T(49) * floor(p * ns.z * ns.z));  //  mod(p,7*7)
-
-		vec<4, T, Q> x_(floor(j * ns.z));
-		vec<4, T, Q> y_(floor(j - T(7) * x_));    // mod(j,N)
+		// Offset the integer indices by half a step before scaling to keep
+		// rounding error from moving exact multiples below the floor boundary.
+		vec<4, T, Q> j(p - T(49) * floor((p + D.y) * ns.z * ns.z)); // mod(p, 49)
+		vec<4, T, Q> x_(floor((j + D.y) * ns.z));
+		vec<4, T, Q> y_(j - T(7) * x_); // mod(j, 7)
 
 		vec<4, T, Q> x(x_ * ns.x + ns.y);
 		vec<4, T, Q> y(y_ * ns.x + ns.y);
