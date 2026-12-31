@@ -56,6 +56,39 @@ static int test_pow()
 		Error += glm::all(glm::equal(Q, U, Epsilon)) ? 0 : 1;
 	}
 	
+	{
+		quaType const P = quaType::wxyz(-24, 7, 0, 0);
+		Error += glm::all(glm::equal(glm::pow(P, T(1)), P, Epsilon)) ? 0 : 1;
+		Error += glm::all(glm::equal(glm::pow(P, T(2)), P * P, Epsilon)) ? 0 : 1;
+
+		quaType const Root = glm::sqrt(P);
+		Error += glm::all(glm::equal(Root * Root, P, Epsilon)) ? 0 : 1;
+	}
+
+	{
+		quaType const P = quaType::wxyz(-1, glm::epsilon<T>(), 0, 0);
+		quaType const Root = glm::sqrt(P);
+		Error += glm::all(glm::equal(Root * Root, P, Epsilon)) ? 0 : 1;
+	}
+
+	{
+		quaType const HalfTurn = quaType::wxyz(0, 1, 0, 0);
+		quaType const P = HalfTurn * HalfTurn;
+		quaType const Root = glm::sqrt(P);
+		Error += glm::all(glm::equal(Root * Root, P, Epsilon)) ? 0 : 1;
+		Error += glm::all(glm::equal(Root, glm::exp(glm::log(P) * T(0.5)), Epsilon)) ? 0 : 1;
+		Error += glm::all(glm::equal(glm::pow(P, T(1)), P, Epsilon)) ? 0 : 1;
+		Error += glm::all(glm::equal(glm::pow(P, T(2)), quaType::wxyz(1, 0, 0, 0), Epsilon)) ? 0 : 1;
+		Error += glm::all(glm::equal(glm::pow(P, T(3)), P, Epsilon)) ? 0 : 1;
+		Error += glm::all(glm::equal(glm::pow(P, T(-1)), P, Epsilon)) ? 0 : 1;
+
+		quaType const InvRoot = glm::pow(P, T(-0.5));
+		Error += glm::all(glm::equal(InvRoot * InvRoot, P, Epsilon)) ? 0 : 1;
+
+		quaType const S = glm::sqrt(P * T(4));
+		Error += glm::all(glm::equal(S * S, P * T(4), Epsilon * T(4))) ? 0 : 1;
+	}
+
 	return Error;
 }
 
