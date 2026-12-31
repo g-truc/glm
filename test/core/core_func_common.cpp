@@ -744,6 +744,23 @@ namespace round_
 		int Error = 0;
 
 		{
+#		if GLM_CONFIG_ALIGNED_GENTYPES == GLM_ENABLE
+			typedef glm::vec<4, float, glm::aligned_highp> vec4;
+#		else
+			typedef glm::vec4 vec4;
+#		endif
+			// Every float of magnitude 2^23 or greater is already integral.
+			vec4 const Large(8388609.0f, -8388609.0f, 8388611.0f, -8388611.0f);
+			Error += glm::all(glm::equal(glm::round(Large), Large)) ? 0 : 1;
+			Error += glm::all(glm::equal(glm::floor(Large), Large)) ? 0 : 1;
+			Error += glm::all(glm::equal(glm::ceil(Large), Large)) ? 0 : 1;
+
+			vec4 const Mixed(8388607.5f, -8388608.0f, 8388609.0f, -0.25f);
+			Error += glm::all(glm::equal(glm::floor(Mixed), vec4(8388607.0f, -8388608.0f, 8388609.0f, -1.0f))) ? 0 : 1;
+			Error += glm::all(glm::equal(glm::ceil(Mixed), vec4(8388608.0f, -8388608.0f, 8388609.0f, 0.0f))) ? 0 : 1;
+		}
+
+		{
 			float A = glm::round(0.0f);
 			Error += glm::equal(A, 0.0f, glm::epsilon<float>()) ? 0 : 1;
 			float B = glm::round(0.5f);

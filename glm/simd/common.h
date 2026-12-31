@@ -121,11 +121,16 @@ GLM_FUNC_QUALIFIER glm_vec4 glm_vec4_round(glm_vec4 x)
 #	if GLM_ARCH & GLM_ARCH_SSE41_BIT
 		return _mm_round_ps(x, _MM_FROUND_TO_NEAREST_INT);
 #	else
+		// At |x| >= 2^23 a float is already integral and adding the bias can lose a bit.
+		// Compare the magnitude bits to avoid a signaling comparison on quiet NaNs.
+		glm_vec4 const limit = _mm_set1_ps(8388608.0f);
+		glm_ivec4 const magnitude = _mm_castps_si128(glm_vec4_abs(x));
+		glm_vec4 const mask = _mm_castsi128_ps(_mm_cmplt_epi32(magnitude, _mm_castps_si128(limit)));
 		glm_vec4 const sgn0 = _mm_castsi128_ps(_mm_set1_epi32(int(0x80000000)));
 		glm_vec4 const and0 = _mm_and_ps(sgn0, x);
-		glm_vec4 const or0 = _mm_or_ps(and0, _mm_set_ps1(8388608.0f));
-		glm_vec4 const add0 = glm_vec4_add(x, or0);
-		glm_vec4 const sub0 = glm_vec4_sub(add0, or0);
+		glm_vec4 const bias = _mm_and_ps(mask, _mm_or_ps(and0, limit));
+		glm_vec4 const add0 = glm_vec4_add(x, bias);
+		glm_vec4 const sub0 = glm_vec4_sub(add0, bias);
 		return sub0;
 #	endif
 }
