@@ -41,6 +41,21 @@ static int test_mix()
 		Error += glm::all(D) ? 0 : 1;
 	}
 
+	{
+		glm::mat2x3 const A(1, 2, 3, 4, 5, 6);
+		glm::mat2x3 const B(9, 10, 11, 12, 13, 14);
+		glm::mat2x3 const Weight(0.0f, 0.25f, 0.5f, 0.75f, 1.0f, -0.5f);
+		glm::mat2x3 const Expected(1, 4, 7, 10, 13, 2);
+		Error += glm::mix(A, B, Weight) == Expected ? 0 : 1;
+	}
+
+	{
+		glm::mat2 const A(2, 4, 6, 8);
+		glm::mat2 const B(6, 8, 10, 12);
+		glm::dmat2 const Weight(0.25, 0.5, 0.75, 1.0);
+		Error += glm::mix(A, B, Weight) == glm::mat2(3, 6, 9, 12) ? 0 : 1;
+	}
+
 	return Error;
 }
 
