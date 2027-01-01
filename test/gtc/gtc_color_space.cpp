@@ -54,6 +54,17 @@ namespace srgb_lowp
 	{
 		int Error(0);
 
+		glm::lowp_vec3 const Shadows(1.0f / 65535.0f, 0.001f, 0.0031308f);
+		glm::lowp_vec3 const Encoded = glm::convertLinearToSRGB(Shadows);
+		Error += glm::all(glm::epsilonEqual(Encoded, Shadows * 12.92f, 0.000001f)) ? 0 : 1;
+
+		glm::lowp_vec3 const Mixed(Shadows.x, 0.5f, Shadows.z);
+		glm::lowp_vec3 const Expected(Encoded.x, glm::convertLinearToSRGB(glm::lowp_vec3(0.5f)).y, Encoded.z);
+		Error += glm::all(glm::epsilonEqual(glm::convertLinearToSRGB(Mixed), Expected, 0.000001f)) ? 0 : 1;
+
+		glm::lowp_vec3 const OutOfRange(-0.2f, 1.2f, Shadows.x);
+		Error += glm::all(glm::epsilonEqual(glm::convertLinearToSRGB(OutOfRange), glm::lowp_vec3(0.0f, 1.0f, Encoded.x), 0.000001f)) ? 0 : 1;
+
 		for(float Color = 0.0f; Color < 1.0f; Color += 0.01f)
 		{
 			glm::highp_vec3 const HighpSRGB = glm::convertLinearToSRGB(glm::highp_vec3(Color));
