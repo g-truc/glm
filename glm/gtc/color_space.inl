@@ -58,10 +58,20 @@ namespace detail
 	template<>
 	GLM_FUNC_QUALIFIER vec<3, float, lowp> convertLinearToSRGB(vec<3, float, lowp> const& ColorLinear)
 	{
-		vec<3, float, lowp> S1 = sqrt(ColorLinear);
-		vec<3, float, lowp> S2 = sqrt(S1);
-		vec<3, float, lowp> S3 = sqrt(S2);
-		return 0.662002687f * S1 + 0.684122060f * S2 - 0.323583601f * S3 - 0.0225411470f * ColorLinear;
+		auto const encode = [](vec<3, float, lowp> const& Color)
+		{
+			vec<3, float, lowp> S1 = sqrt(Color);
+			vec<3, float, lowp> S2 = sqrt(S1);
+			vec<3, float, lowp> S3 = sqrt(S2);
+			vec<3, float, lowp> const Approx = 0.662002687f * S1 + 0.684122060f * S2 - 0.323583601f * S3 - 0.0225411470f * Color;
+			// Use the exact linear segment without a per-component branch.
+			vec<3, float, lowp> const Mask(lessThanEqual(Color, vec<3, float, lowp>(0.0031308f)));
+			return Approx * (vec<3, float, lowp>(1.0f) - Mask) + Color * (12.92f * Mask);
+		};
+		// Skip clamping for colors already in range.
+		if(all(greaterThanEqual(ColorLinear, vec<3, float, lowp>(0.0f))) && all(lessThanEqual(ColorLinear, vec<3, float, lowp>(1.0f))))
+			return encode(ColorLinear);
+		return encode(clamp(ColorLinear, 0.0f, 1.0f));
 	}
 
 	template<length_t L, typename T, qualifier Q>
