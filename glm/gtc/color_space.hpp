@@ -16,7 +16,9 @@
 // Dependencies
 #include "../detail/setup.hpp"
 #include "../detail/qualifier.hpp"
+#include "../common.hpp"
 #include "../exponential.hpp"
+#include "../vector_relational.hpp"
 #include "../vec3.hpp"
 #include "../vec4.hpp"
 #include <limits>
